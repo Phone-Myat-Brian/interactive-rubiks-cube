@@ -3,189 +3,507 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Interactive N x N x N Cube Master (Subtle Speed Messages)</title>
+    <title>Rubik's Cube Master</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <style>
-        body { 
-            margin: 0; 
-            overflow: hidden; 
-            font-family: 'Inter', system-ui, sans-serif;
-            background-color: #0f172a; /* Tailwind slate-900 - Very dark blue-gray background */
-            color: #cbd5e1; /* Tailwind slate-300 - Default light text for contrast */
-        }
-        #container { width: 100vw; height: 100vh; display: block; }
-        
-        .ui-panel-visuals {
-            padding: 8px 10px;
-            background-color: rgba(30, 41, 59, 0.85); /* Tailwind slate-800 with opacity */
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(51, 65, 85, 0.7); /* Tailwind slate-700 for subtle border */
-            border-radius: 10px; 
-            box-shadow: 0 8px 25px rgba(0,0,0,0.3), 0 4px 10px rgba(0,0,0,0.2);
-            z-index: 10;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
-        .main-controls { 
-            position: absolute; 
-            top: 20px;
-            left: 20px;
-            display: flex;
-            flex-direction: column; 
-            gap: 12px; 
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Inter', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0c0c1e 0%, #1a1a3e 50%, #0d0d24 100%);
+            color: #e0e7ff;
         }
+
+        #container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            position: relative;
+        }
+
+        /* Animated background particles */
+        .bg-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.8) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: float 15s infinite ease-in-out;
+        }
+
+        .particle:nth-child(2) { width: 6px; height: 6px; left: 20%; animation-delay: -2s; animation-duration: 18s; }
+        .particle:nth-child(3) { width: 3px; height: 3px; left: 40%; animation-delay: -4s; animation-duration: 20s; }
+        .particle:nth-child(4) { width: 5px; height: 5px; left: 60%; animation-delay: -6s; animation-duration: 16s; }
+        .particle:nth-child(5) { width: 4px; height: 4px; left: 80%; animation-delay: -8s; animation-duration: 22s; }
+        .particle:nth-child(6) { width: 7px; height: 7px; left: 10%; animation-delay: -3s; animation-duration: 19s; }
+        .particle:nth-child(7) { width: 3px; height: 3px; left: 70%; animation-delay: -5s; animation-duration: 17s; }
+        .particle:nth-child(8) { width: 5px; height: 5px; left: 90%; animation-delay: -7s; animation-duration: 21s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Header/Title */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .title {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a855f7 0%, #6366f1 25%, #06b6d4 50%, #10b981 75%, #f59e0b 100%);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradient-shift 8s ease infinite;
+            text-shadow: 0 0 40px rgba(139, 92, 246, 0.3);
+            letter-spacing: 3px;
+        }
+
+        @keyframes gradient-shift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        /* Glass morphism panels */
+        .ui-panel-visuals {
+            padding: 16px 18px;
+            background: linear-gradient(135deg, rgba(30, 27, 75, 0.7) 0%, rgba(20, 20, 50, 0.8) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 16px;
+            box-shadow:
+                0 8px 32px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+                0 0 80px rgba(139, 92, 246, 0.1);
+            z-index: 10;
+            transition: all 0.3s ease;
+        }
+
+        .ui-panel-visuals:hover {
+            border-color: rgba(139, 92, 246, 0.4);
+            box-shadow:
+                0 12px 40px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+                0 0 100px rgba(139, 92, 246, 0.15);
+        }
+
+        .main-controls {
+            position: absolute;
+            top: 80px;
+            left: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .panel-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #a78bfa;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-title::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: linear-gradient(135deg, #a855f7, #6366f1);
+            border-radius: 2px;
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(168, 85, 247, 0.5); }
+            50% { box-shadow: 0 0 15px rgba(168, 85, 247, 0.8); }
+        }
+
         .size-selector {
             display: flex;
             gap: 6px;
-            padding: 5px;
-            background-color: rgba(51, 65, 85, 0.6); 
-            border-radius: 7px;
+            padding: 6px;
+            background: rgba(15, 15, 35, 0.6);
+            border-radius: 12px;
+            border: 1px solid rgba(139, 92, 246, 0.1);
         }
+
         .size-selector button {
-            padding: 7px 11px;
-            font-size: 0.8rem;
-            font-weight: 500;
-            color: #e2e8f0; 
-            background-color: transparent; 
-            border: 1px solid transparent; 
-            border-radius: 5px;
-            transition: all 0.2s ease-out;
-        }
-        .size-selector button.active, .size-selector button:hover:not(:disabled) { 
-            background-color: #06b6d4; /* Tailwind cyan-500 */
-            color: white;
-            border-color: #0891b2; /* Tailwind cyan-600 */
-            box-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
-        }
-        
-        .action-buttons {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        .action-buttons button {
-            padding: 9px 16px;
-            font-size: 0.875rem; 
-            font-weight: 500;
-            color: white; 
-            border: none;
-            border-radius: 5px; /* Sharper radius */
+            padding: 10px 14px;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #94a3b8;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 8px;
             cursor: pointer;
-            transition: all 0.2s ease-in-out;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.25); 
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
         }
-        .action-buttons button:hover:not(:disabled) { 
-            transform: translateY(-2px) scale(1.03); 
-            box-shadow: 0 5px 10px rgba(0,0,0,0.35);
+
+        .size-selector button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            z-index: -1;
         }
-        .action-buttons button:active:not(:disabled) {
-            transform: translateY(0px) scale(1);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+
+        .size-selector button.active::before,
+        .size-selector button:hover:not(:disabled)::before {
+            opacity: 1;
         }
-        .action-buttons button:disabled {
-            background-color: #334155 !important; /* Tailwind slate-700 */
-            color: #64748b; /* Tailwind slate-500 */
+
+        .size-selector button.active,
+        .size-selector button:hover:not(:disabled) {
+            color: white;
+            border-color: rgba(139, 92, 246, 0.5);
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .size-selector button:disabled {
+            opacity: 0.4;
             cursor: not-allowed;
-            transform: translateY(0px);
-            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
         }
 
-        #scrambleButton { background-color: #06b6d4; } /* cyan-500 */
-        #scrambleButton:hover:not(:disabled) { background-color: #0891b2; } /* cyan-600 */
-        #solveButton { background-color: #0d9488; }    /* teal-600 */
-        #solveButton:hover:not(:disabled) { background-color: #0f766e; } /* teal-700 */
-        #resetButton { background-color: #be123c; }    /* rose-600 */
-        #resetButton:hover:not(:disabled) { background-color: #9f1239; } /* rose-700 */
-        #slowMotionButton { background-color: #6366f1; } /* indigo-500 */
-        #slowMotionButton:hover:not(:disabled) { background-color: #4f46e5; } /* indigo-600 */
-
-
-        #rotationControlPanel { 
-            position: absolute; 
-            bottom: 20px;
-            left: 20px; 
-            transform: none; 
-            width: auto;
-            max-width: 290px; 
-            display: flex;
-            flex-direction: column; 
-            align-items: stretch; 
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
         }
-        .rotation-group {
-            margin-bottom: 4px; 
+
+        .action-buttons button {
+            padding: 12px 16px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .action-buttons button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .action-buttons button:hover:not(:disabled)::before {
+            left: 100%;
+        }
+
+        .action-buttons button:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .action-buttons button:active:not(:disabled) {
+            transform: translateY(-1px) scale(1);
+        }
+
+        .action-buttons button:disabled {
+            background: linear-gradient(135deg, #1e1e3f 0%, #2a2a4a 100%) !important;
+            color: #4a4a6a;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        #scrambleButton {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+        }
+        #scrambleButton:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(6, 182, 212, 0.4);
+        }
+
+        #solveButton {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+        #solveButton:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+        }
+
+        #resetButton {
+            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+            box-shadow: 0 4px 15px rgba(244, 63, 94, 0.3);
+        }
+        #resetButton:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(244, 63, 94, 0.4);
+        }
+
+        #slowMotionButton {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+        }
+        #slowMotionButton:hover:not(:disabled) {
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
+        }
+
+        /* Stats Panel */
+        .stats-panel {
+            position: absolute;
+            top: 80px;
+            right: 24px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-item {
             text-align: center;
-            display: flex; 
+            padding: 12px 16px;
+            background: rgba(15, 15, 35, 0.5);
+            border-radius: 10px;
+            border: 1px solid rgba(139, 92, 246, 0.1);
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a855f7 0%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.65rem;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        #rotationControlPanel {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            transform: none;
+            width: auto;
+            max-width: 320px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .rotation-group {
+            margin-bottom: 6px;
+            text-align: center;
+            display: flex;
             align-items: center;
-            gap: 4px; 
+            gap: 6px;
         }
         .rotation-group:last-child { margin-bottom: 0; }
 
-        .rotation-group span.face-label { 
-            font-weight: 500; 
-            color: #94a3b8; 
-            margin-right: 4px; 
-            font-size: 0.75rem; 
-            display: inline-block;
-            width: 35px; 
-            text-align: right;
-            flex-shrink: 0; 
-        }
-        .rotation-group button {
-            padding: 6px 8px; 
-            font-size: 0.72rem; 
+        .rotation-group span.face-label {
+            font-family: 'Orbitron', monospace;
             font-weight: 500;
-            min-width: 32px; 
-            flex-grow: 1; 
-            color: #cbd5e1; 
-            background-color: #334155; 
-            border: 1px solid #475569; 
-            border-radius: 4px; 
-            cursor: pointer;
-            margin: 0; 
-            transition: all 0.15s ease-in-out;
-        }
-         .rotation-group button:hover:not(:disabled) { 
-            background-color: #475569; 
-            border-color: #64748b; 
-            color: white;
-        }
-        .rotation-group button:disabled {
-            background-color: #1e293b !important; 
-            color: #475569 !important; 
-            border-color: #334155 !important; 
-            cursor: not-allowed;
+            color: #8b5cf6;
+            margin-right: 4px;
+            font-size: 0.65rem;
+            display: inline-block;
+            width: 40px;
+            text-align: right;
+            flex-shrink: 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
 
-        #messageBox { 
-            position: fixed; 
-            top: 20px; 
-            right: 20px;
-            padding: 10px 18px;
-            background-color: rgba(30, 41, 59, 0.9); 
-            color: #e2e8f0; 
-            border: 1px solid #334155; 
-            border-left-width: 4px; 
-            border-radius: 8px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-            display: none; 
-            z-index: 100; 
-            text-align: left; 
-            font-size: 0.875rem;
+        .rotation-group button {
+            padding: 8px 10px;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.7rem;
+            font-weight: 600;
+            min-width: 36px;
+            flex-grow: 1;
+            color: #c4b5fd;
+            background: linear-gradient(135deg, rgba(30, 27, 75, 0.8) 0%, rgba(45, 40, 90, 0.8) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 0;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .rotation-group button:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.4) 0%, rgba(99, 102, 241, 0.4) 100%);
+            border-color: rgba(139, 92, 246, 0.5);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+        }
+
+        .rotation-group button:disabled {
+            background: rgba(15, 15, 35, 0.6) !important;
+            color: #3f3f5f !important;
+            border-color: rgba(60, 60, 90, 0.3) !important;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #messageBox {
+            position: fixed;
+            top: 90px;
+            right: 24px;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, rgba(30, 27, 75, 0.9) 0%, rgba(20, 20, 50, 0.95) 100%);
+            backdrop-filter: blur(20px);
+            color: #e0e7ff;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-left-width: 4px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            display: none;
+            z-index: 100;
+            text-align: left;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
             font-weight: 500;
             opacity: 0;
-            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+            transform: translateX(20px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        #messageBox.show { display: block; opacity: 1; }
-        #messageBox.warning { border-left-color: #f59e0b; } 
-        #messageBox.success { border-left-color: #10b981; } 
-        #messageBox.info { border-left-color: #0ea5e9; } 
+
+        #messageBox.show {
+            display: block;
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        #messageBox.warning {
+            border-left-color: #f59e0b;
+            box-shadow: 0 8px 32px rgba(245, 158, 11, 0.2);
+        }
+        #messageBox.success {
+            border-left-color: #10b981;
+            box-shadow: 0 8px 32px rgba(16, 185, 129, 0.2);
+        }
+        #messageBox.info {
+            border-left-color: #8b5cf6;
+            box-shadow: 0 8px 32px rgba(139, 92, 246, 0.2);
+        }
+
+        /* Help hint */
+        .help-hint {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            font-size: 0.7rem;
+            color: #64748b;
+            text-align: right;
+        }
+
+        .help-hint kbd {
+            display: inline-block;
+            padding: 2px 6px;
+            background: rgba(30, 27, 75, 0.6);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 4px;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.65rem;
+            margin: 0 2px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .title { font-size: 1.2rem; }
+            .main-controls { top: 70px; left: 12px; }
+            .stats-panel { top: 70px; right: 12px; }
+            #rotationControlPanel { left: 12px; bottom: 12px; max-width: 260px; }
+            .help-hint { display: none; }
+        }
     </style>
 </head>
 <body>
+    <!-- Animated background particles -->
+    <div class="bg-particles">
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+    </div>
+
+    <!-- Header with animated title -->
+    <header class="header">
+        <h1 class="title">RUBIK'S CUBE MASTER</h1>
+    </header>
+
     <div id="container"></div>
-    
-    <div class="main-controls ui-panel-visuals"> 
+
+    <!-- Main Control Panel -->
+    <div class="main-controls ui-panel-visuals">
+        <div class="panel-title">Cube Size</div>
         <div class="size-selector">
             <button data-size="3">3x3</button>
             <button data-size="4">4x4</button>
@@ -193,101 +511,145 @@
             <button data-size="6">6x6</button>
             <button data-size="7">7x7</button>
         </div>
+        <div class="panel-title" style="margin-top: 8px;">Actions</div>
         <div class="action-buttons">
             <button id="scrambleButton" title="Scramble the cube">Scramble</button>
-            <button id="solveButton" title="Solve the cube">Solve</button> 
+            <button id="solveButton" title="Solve the cube">Solve</button>
             <button id="resetButton" title="Reset the cube">Reset</button>
-            <button id="slowMotionButton" title="Toggle animation speed">Slow Motion</button> 
+            <button id="slowMotionButton" title="Toggle animation speed">Slow Mo</button>
         </div>
     </div>
 
-    <div id="rotationControlPanel" class="ui-panel-visuals"> 
-        <div class="rotation-group">
-            <span class="face-label">Front:</span>
-            <button data-move="F">F</button><button data-move="F'" class="ccw">F'</button>
-            <button data-move="f">f</button><button data-move="f'" class="ccw">f'</button>
+    <!-- Stats Panel -->
+    <div class="stats-panel ui-panel-visuals">
+        <div class="panel-title">Statistics</div>
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-value" id="moveCount">0</div>
+                <div class="stat-label">Moves</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="timerDisplay">0:00</div>
+                <div class="stat-label">Time</div>
+            </div>
         </div>
+    </div>
+
+    <!-- Rotation Control Panel -->
+    <div id="rotationControlPanel" class="ui-panel-visuals">
+        <div class="panel-title">Face Rotations</div>
         <div class="rotation-group">
-            <span class="face-label">Back:</span>
-            <button data-move="B">B</button><button data-move="B'" class="ccw">B'</button>
-            <button data-move="b">b</button><button data-move="b'" class="ccw">b'</button>
-        </div>
-        <div class="rotation-group">
-            <span class="face-label">Up:</span>
-            <button data-move="U">U</button><button data-move="U'" class="ccw">U'</button>
-            <button data-move="u">u</button><button data-move="u'" class="ccw">u'</button>
-        </div>
-        <div class="rotation-group">
-            <span class="face-label">Down:</span>
-            <button data-move="D">D</button><button data-move="D'" class="ccw">D'</button>
-            <button data-move="d">d</button><button data-move="d'" class="ccw">d'</button>
-        </div>
-        <div class="rotation-group">
-            <span class="face-label">Right:</span>
-            <button data-move="R">R</button><button data-move="R'" class="ccw">R'</button>
-            <button data-move="r">r</button><button data-move="r'" class="ccw">r'</button>
+            <span class="face-label">Front</span>
+            <button data-move="F">F</button><button data-move="F'">F'</button>
+            <button data-move="f">f</button><button data-move="f'">f'</button>
         </div>
         <div class="rotation-group">
-            <span class="face-label">Left:</span>
-            <button data-move="L">L</button><button data-move="L'" class="ccw">L'</button>
-            <button data-move="l">l</button><button data-move="l'" class="ccw">l'</button>
+            <span class="face-label">Back</span>
+            <button data-move="B">B</button><button data-move="B'">B'</button>
+            <button data-move="b">b</button><button data-move="b'">b'</button>
         </div>
-         <div class="rotation-group">
-            <span class="face-label">Slice:</span>
-            <button data-move="M">M</button><button data-move="M'" class="ccw">M'</button>
-            <button data-move="E">E</button><button data-move="E'" class="ccw">E'</button>
-            <button data-move="S">S</button><button data-move="S'" class="ccw">S'</button>
+        <div class="rotation-group">
+            <span class="face-label">Up</span>
+            <button data-move="U">U</button><button data-move="U'">U'</button>
+            <button data-move="u">u</button><button data-move="u'">u'</button>
         </div>
+        <div class="rotation-group">
+            <span class="face-label">Down</span>
+            <button data-move="D">D</button><button data-move="D'">D'</button>
+            <button data-move="d">d</button><button data-move="d'">d'</button>
+        </div>
+        <div class="rotation-group">
+            <span class="face-label">Right</span>
+            <button data-move="R">R</button><button data-move="R'">R'</button>
+            <button data-move="r">r</button><button data-move="r'">r'</button>
+        </div>
+        <div class="rotation-group">
+            <span class="face-label">Left</span>
+            <button data-move="L">L</button><button data-move="L'">L'</button>
+            <button data-move="l">l</button><button data-move="l'">l'</button>
+        </div>
+        <div class="rotation-group">
+            <span class="face-label">Slice</span>
+            <button data-move="M">M</button><button data-move="M'">M'</button>
+            <button data-move="E">E</button><button data-move="E'">E'</button>
+            <button data-move="S">S</button><button data-move="S'">S'</button>
+        </div>
+    </div>
+
+    <!-- Help hint -->
+    <div class="help-hint">
+        <kbd>Drag</kbd> to rotate view
     </div>
 
     <div id="messageBox"></div>
 
     <script type="module">
         let scene, camera, renderer, orbitControls;
-        let cubeGroup; 
-        const cubies = []; 
-        const CUBIE_SIZE = 1; 
-        const CUBIE_SPACING_FACTOR = 0.04; 
-        let EFFECTIVE_CUBIE_SIZE; 
-        let currentCubeSize = 3; 
+        let cubeGroup;
+        const cubies = [];
+        const CUBIE_SIZE = 1;
+        const CUBIE_SPACING_FACTOR = 0.05;
+        let EFFECTIVE_CUBIE_SIZE;
+        let currentCubeSize = 3;
 
-        const COLORS = { 
-            FRONT:  0xff7043, 
-            BACK:   0xe53935, 
-            UP:     0xffffff, 
-            DOWN:   0xffeb3b, 
-            LEFT:   0x1e88e5, 
-            RIGHT:  0x43a047, 
-            INTERNAL: 0x161616  
+        // Enhanced vibrant colors for a more professional look
+        const COLORS = {
+            FRONT:  0xff6b35,  // Vibrant orange
+            BACK:   0xdc2626,  // Rich red
+            UP:     0xfafafa,  // Clean white
+            DOWN:   0xfde047,  // Bright yellow
+            LEFT:   0x2563eb,  // Royal blue
+            RIGHT:  0x22c55e,  // Fresh green
+            INTERNAL: 0x0a0a12 // Deep dark
         };
 
-        let isAnimatingTurn = false; 
-        let rotatingCubiesGroup = new THREE.Group(); 
-        const allMovesHistory = []; 
+        let isAnimatingTurn = false;
+        let rotatingCubiesGroup = new THREE.Group();
+        const allMovesHistory = [];
 
-        const NORMAL_ROTATION_SPEED = 0.035; 
-        const SLOW_MOTION_ROTATION_SPEED = 0.01;
+        const NORMAL_ROTATION_SPEED = 0.04;
+        const SLOW_MOTION_ROTATION_SPEED = 0.012;
         let isSlowMotionActive = false;
         let currentActualRotationSpeed = NORMAL_ROTATION_SPEED;
-        let messageTimeoutId = null; 
+        let messageTimeoutId = null;
+
+        // Timer and move counter
+        let timerInterval = null;
+        let timerStartTime = null;
+        let timerElapsed = 0;
+        let isTimerRunning = false;
+        let manualMoveCount = 0; 
 
         function init() {
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x080c14); 
+            // Transparent background to show CSS gradient
+            scene.background = null;
 
-            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000); 
-            renderer = new THREE.WebGLRenderer({ antialias: true });
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(window.devicePixelRatio); 
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setClearColor(0x000000, 0);
             document.getElementById('container').appendChild(renderer.domElement);
 
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8); 
+            // Enhanced lighting for more dramatic cube appearance
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
             scene.add(ambientLight);
-            
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.7); 
-            directionalLight.position.set(5, 10, 7.5); 
-            directionalLight.castShadow = false; 
-            scene.add(directionalLight);
+
+            // Main key light
+            const keyLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            keyLight.position.set(8, 12, 10);
+            scene.add(keyLight);
+
+            // Fill light (softer, from opposite side)
+            const fillLight = new THREE.DirectionalLight(0x8b5cf6, 0.3);
+            fillLight.position.set(-5, 5, -5);
+            scene.add(fillLight);
+
+            // Rim light for edge definition
+            const rimLight = new THREE.DirectionalLight(0x06b6d4, 0.4);
+            rimLight.position.set(0, -5, -10);
+            scene.add(rimLight);
 
 
             orbitControls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -314,8 +676,9 @@
             });
             
             updateButtonStates();
-            updateSlowMotionButtonText(); 
-            showMessage("Welcome!", "info", 3000); 
+            updateSlowMotionButtonText();
+            updateMoveCount();
+            showMessage("Welcome! Drag to rotate the view.", "info", 4000);
             animate();
         }
         
@@ -364,9 +727,12 @@
                             continue;
                         }
 
-                        const cubieGeometry = new THREE.BoxGeometry(CUBIE_SIZE, CUBIE_SIZE, CUBIE_SIZE);
-                        const externalMaterialProps = { roughness: 0.1, metalness: 0.05 }; 
-                        const internalMaterialProps = { roughness: 0.8, metalness: 0.1 }; 
+                        // Rounded cube geometry using beveled edges
+                        const cubieGeometry = new THREE.BoxGeometry(CUBIE_SIZE * 0.94, CUBIE_SIZE * 0.94, CUBIE_SIZE * 0.94);
+
+                        // Glossy plastic-like materials for external faces
+                        const externalMaterialProps = { roughness: 0.15, metalness: 0.1, envMapIntensity: 0.5 };
+                        const internalMaterialProps = { roughness: 0.9, metalness: 0 };
 
                         const materials = [
                             new THREE.MeshStandardMaterial({ color: (i === N - 1) ? COLORS.RIGHT : COLORS.INTERNAL, ...((i === N - 1) ? externalMaterialProps : internalMaterialProps) }),
@@ -393,24 +759,65 @@
             adjustCameraForCubeSize(N);
         }
 
-        function resetCubeState() { 
+        function resetCubeState() {
             if (isAnimatingTurn) return;
-            showMessage("Cube Reset.", "info", 2000); 
-            createRubiksCube(); 
-            allMovesHistory.length = 0; 
+            showMessage("Cube Reset", "info", 2000);
+            createRubiksCube();
+            allMovesHistory.length = 0;
+            resetTimer();
+            manualMoveCount = 0;
+            updateMoveCount();
             updateButtonStates();
+        }
+
+        // Timer functions
+        function startTimer() {
+            if (!isTimerRunning) {
+                isTimerRunning = true;
+                timerStartTime = Date.now() - timerElapsed;
+                timerInterval = setInterval(updateTimerDisplay, 100);
+            }
+        }
+
+        function stopTimer() {
+            if (isTimerRunning) {
+                isTimerRunning = false;
+                clearInterval(timerInterval);
+                timerElapsed = Date.now() - timerStartTime;
+            }
+        }
+
+        function resetTimer() {
+            stopTimer();
+            timerElapsed = 0;
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            if (isTimerRunning) {
+                timerElapsed = Date.now() - timerStartTime;
+            }
+            const totalSeconds = Math.floor(timerElapsed / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            document.getElementById('timerDisplay').textContent =
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function updateMoveCount() {
+            document.getElementById('moveCount').textContent = manualMoveCount;
         }
         
         function toggleSlowMotion() {
             isSlowMotionActive = !isSlowMotionActive;
             currentActualRotationSpeed = isSlowMotionActive ? SLOW_MOTION_ROTATION_SPEED : NORMAL_ROTATION_SPEED;
             updateSlowMotionButtonText();
-            showMessage(isSlowMotionActive ? "Slow Motion Enabled." : "Normal Speed Restored.", "info", 1500); 
+            showMessage(isSlowMotionActive ? "Slow Motion ON" : "Normal Speed", "info", 1500);
         }
 
         function updateSlowMotionButtonText() {
             const btn = document.getElementById('slowMotionButton');
-            btn.textContent = isSlowMotionActive ? "Normal Speed" : "Slow Motion";
+            btn.textContent = isSlowMotionActive ? "Normal" : "Slow Mo";
             btn.title = isSlowMotionActive ? "Switch to normal animation speed" : "Switch to slow motion animation";
         }
         
@@ -491,20 +898,24 @@
             return sortedArr1.every((val, index) => val === sortedArr2[index]);
         }
         
-        function handleRotationButtonPress(moveNotation) {
+        function handleRotationButtonPress(moveNotation, isManualMove = true) {
             if (isAnimatingTurn) return;
             const currentMoveParams = getMoveParams(moveNotation);
             if (!currentMoveParams) {
-                showMessage(`Move ${moveNotation} invalid for ${currentCubeSize}x${currentCubeSize} cube.`, "warning", 2000); 
+                showMessage(`Move ${moveNotation} invalid for ${currentCubeSize}x${currentCubeSize} cube.`, "warning", 2000);
                 return;
             }
 
+            // Start timer on first manual move
+            if (isManualMove && !isTimerRunning) {
+                startTimer();
+            }
+
             isAnimatingTurn = true;
-            // orbitControls.enabled = false; // Keep orbit controls enabled
 
             const { axis, angle, layers } = currentMoveParams;
             let cubiesForRotation = [];
-            
+
             while (rotatingCubiesGroup.children.length > 0) {
                 rotatingCubiesGroup.remove(rotatingCubiesGroup.children[0]);
             }
@@ -517,43 +928,49 @@
             if (cubiesForRotation.length === 0) {
                 isAnimatingTurn = false; updateButtonStates(); return;
             }
-            
-            cubiesForRotation.forEach(c=>cubeGroup.remove(c)); 
+
+            cubiesForRotation.forEach(c=>cubeGroup.remove(c));
             rotatingCubiesGroup.add(...cubiesForRotation);
-            
+
             allMovesHistory.push({
                 axis: axis.clone(),
                 angle: angle,
                 layers: [...layers],
-                notation: moveNotation 
+                notation: moveNotation
             });
-            updateButtonStates(); 
+
+            // Increment move counter for manual moves
+            if (isManualMove) {
+                manualMoveCount++;
+                updateMoveCount();
+            }
+
+            updateButtonStates();
 
             animateSingleRotation(axis, angle, () => {
                 isAnimatingTurn = false; updateButtonStates();
-            }, false); 
+            }, false);
         }
         
         function solveByReversingHistory() {
             if (isAnimatingTurn || allMovesHistory.length === 0) {
                 if(allMovesHistory.length === 0 && !isAnimatingTurn) {
-                    showMessage("Already Solved.", "info", 2500); 
+                    showMessage("Already Solved", "info", 2500);
                 }
                 return;
             }
-            isAnimatingTurn = true; 
-            // orbitControls.enabled = false; // Keep orbit controls enabled
+            isAnimatingTurn = true;
             updateButtonStates();
-            
+
             const optimizedPlaybackMoves = [];
             if (allMovesHistory.length > 0) {
                 for (let i = allMovesHistory.length - 1; i >= 0; i--) {
                     const originalMove = allMovesHistory[i];
-                    const undoMove = { 
+                    const undoMove = {
                         axis: originalMove.axis.clone(),
                         angle: -originalMove.angle,
                         layers: [...originalMove.layers],
-                        notation: `inv(${originalMove.notation})` 
+                        notation: `inv(${originalMove.notation})`
                     };
 
                     if (optimizedPlaybackMoves.length > 0) {
@@ -563,7 +980,7 @@
                         const layersMatch = compareLayerArrays(lastOptimizedMove.layers, undoMove.layers);
 
                         if (axesEqual && anglesOpposite && layersMatch) {
-                            optimizedPlaybackMoves.pop(); 
+                            optimizedPlaybackMoves.pop();
                         } else {
                             optimizedPlaybackMoves.push(undoMove);
                         }
@@ -572,16 +989,17 @@
                     }
                 }
             }
-            
+
             const durFactor = optimizedPlaybackMoves.length * (1/(currentActualRotationSpeed/NORMAL_ROTATION_SPEED))*100;
-            showMessage(`Solving...`, "info", Math.max(2000,durFactor)); 
-            
-            let currentSolveIdx = 0; 
+            showMessage(`Solving...`, "info", Math.max(2000,durFactor));
+
+            let currentSolveIdx = 0;
 
             function nextOptimizedReverse() {
-                if (currentSolveIdx >= optimizedPlaybackMoves.length) { 
+                if (currentSolveIdx >= optimizedPlaybackMoves.length) {
                     isAnimatingTurn=false; allMovesHistory.length=0; updateButtonStates();
-                    showMessage("Solved!", "success", 3000); 
+                    stopTimer();
+                    showMessage("Solved!", "success", 3000);
                     return;
                 }
                 const move = optimizedPlaybackMoves[currentSolveIdx]; 
@@ -666,22 +1084,26 @@
             }
         }
 
-        function scrambleCube() { 
+        function scrambleCube() {
             if (isAnimatingTurn) return;
-            
-            isAnimatingTurn = true; 
-            // orbitControls.enabled = false; // REMOVED: Keep orbit controls enabled
+
+            // Reset timer and move count before scrambling
+            resetTimer();
+            manualMoveCount = 0;
+            updateMoveCount();
+
+            isAnimatingTurn = true;
             updateButtonStates();
             const N = currentCubeSize;
-            const numScrambleMoves = N * N * 2; 
-            const durFactor = numScrambleMoves * (1/(currentActualRotationSpeed/NORMAL_ROTATION_SPEED))*50; 
-            showMessage(`Scrambling...`, "info", Math.max(2000,durFactor)); 
+            const numScrambleMoves = N * N * 2;
+            const durFactor = numScrambleMoves * (1/(currentActualRotationSpeed/NORMAL_ROTATION_SPEED))*50;
+            showMessage(`Scrambling...`, "info", Math.max(2000,durFactor));
             let movesMade = 0;
 
             function nextScrambleMove() {
                 if (movesMade >= numScrambleMoves) {
                     isAnimatingTurn=false; updateButtonStates();
-                    showMessage("Scrambled!", "success", 2500); 
+                    showMessage("Scrambled! Make your first move to start the timer.", "success", 3500);
                     return;
                 }
                 
